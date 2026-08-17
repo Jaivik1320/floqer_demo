@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floqer — GTM Workflow Builder Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0B0D14;
+  --surface:  #111520;
+  --raised:   #181E2E;
+  --card:     #1E2538;
+  --border:   rgba(255,255,255,0.07);
+  --border-hi:rgba(99,179,237,0.35);
+  --blue:     #63B3ED;
+  --blue-dim: rgba(99,179,237,0.12);
+  --green:    #68D391;
+  --green-dim:rgba(104,211,145,0.12);
+  --purple:   #B794F4;
+  --purple-dim:rgba(183,148,244,0.12);
+  --orange:   #F6AD55;
+  --orange-dim:rgba(246,173,85,0.12);
+  --red:      #FC8181;
+  --gray:     #718096;
+  --text:     #E2E8F0;
+  --text-dim: #718096;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+  --r: 8px; --r-lg: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: 13px;
+  height: 100vh; display: flex; flex-direction: column;
+  -webkit-font-smoothing: antialiased; overflow: hidden;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  height: 48px; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 20px;
+  gap: 16px; flex-shrink: 0;
+}
+.logo {
+  font-weight: 700; font-size: 15px; color: white;
+  display: flex; align-items: center; gap: 8px;
+}
+.logo-badge {
+  width: 22px; height: 22px; border-radius: 5px;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+}
+.topbar-sep { width: 1px; height: 20px; background: var(--border); }
+.wf-name {
+  font-size: 13px; color: var(--text); font-weight: 500;
+  background: none; border: none; outline: none;
+  font-family: var(--sans);
+}
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.status-pill {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  padding: 3px 8px; border-radius: 4px; letter-spacing: 0.06em;
+}
+.status-draft { background: var(--orange-dim); color: var(--orange); border: 1px solid rgba(246,173,85,0.25); }
+.status-live { background: var(--green-dim); color: var(--green); border: 1px solid rgba(104,211,145,0.25); }
+.btn {
+  padding: 6px 14px; border-radius: var(--r); font-size: 12px;
+  font-weight: 600; cursor: pointer; border: none; transition: all 0.15s;
+  font-family: var(--sans);
+}
+.btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+.btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+.btn-primary { background: var(--blue); color: #0B0D14; }
+.btn-primary:hover { background: #90C9F5; transform: translateY(-1px); }
+.run-btn {
+  background: var(--green); color: #0B0D14;
+  padding: 6px 16px; border-radius: var(--r);
+  font-size: 12px; font-weight: 700; cursor: pointer; border: none;
+  display: flex; align-items: center; gap: 6px;
+  transition: all 0.15s; font-family: var(--sans);
+}
+.run-btn:hover { background: #9AE6B4; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(104,211,145,0.35); }
+.run-btn.running { background: var(--orange); animation: pulse-btn 1s ease-in-out infinite; }
+@keyframes pulse-btn { 0%,100%{box-shadow:0 0 0 0 rgba(246,173,85,0.4)} 50%{box-shadow:0 0 0 6px rgba(246,173,85,0)} }
+
+/* ── LAYOUT ── */
+.main { flex: 1; display: flex; overflow: hidden; }
+.sidebar {
+  width: 240px; background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden; flex-shrink: 0;
+}
+.sidebar-header {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  font-size: 11px; font-weight: 600; color: var(--text-dim);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.sidebar-body { flex: 1; overflow-y: auto; padding: 10px; }
+.sidebar-section-label {
+  font-size: 10px; font-weight: 600; color: var(--text-dim);
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 8px 8px 4px; margin-top: 4px;
+}
+.node-palette-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: var(--r);
+  cursor: grab; transition: all 0.12s;
+  border: 1px solid transparent; margin-bottom: 2px;
+}
+.node-palette-item:hover { background: var(--raised); border-color: var(--border); }
+.node-palette-item:active { cursor: grabbing; }
+.node-icon {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.node-label { font-size: 12px; font-weight: 500; }
+.node-desc { font-size: 10px; color: var(--text-dim); margin-top: 1px; }
+
+/* ── CANVAS ── */
+.canvas-wrap { flex: 1; position: relative; overflow: hidden; background: var(--bg); }
+.canvas-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+.canvas { position: absolute; inset: 0; overflow: auto; padding: 40px; }
+.workflow-area { min-width: 900px; min-height: 600px; position: relative; }
+
+/* ── CONNECTORS ── */
+.connectors-svg {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%; pointer-events: none; overflow: visible;
+}
+
+/* ── WORKFLOW NODES ── */
+.wf-node {
+  position: absolute;
+  width: 260px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  cursor: pointer;
+  user-select: none;
+}
+.wf-node:hover { border-color: var(--border-hi); box-shadow: 0 8px 32px rgba(99,179,237,0.12); }
+.wf-node.selected { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(99,179,237,0.2); }
+.wf-node.running-node { border-color: var(--orange); animation: node-pulse 1s ease-in-out infinite; }
+.wf-node.done-node { border-color: var(--green); }
+@keyframes node-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(246,173,85,0.3)} 50%{box-shadow:0 0 0 6px rgba(246,173,85,0)} }
+
+.node-header {
+  padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.node-header-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 15px;
+}
+.node-title { font-size: 13px; font-weight: 600; color: white; }
+.node-subtitle { font-size: 10px; color: var(--text-dim); margin-top: 1px; }
+.node-status {
+  margin-left: auto; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--border);
+}
+.node-status.idle { background: rgba(255,255,255,0.15); }
+.node-status.running { background: var(--orange); animation: blink 0.8s ease-in-out infinite; }
+.node-status.done { background: var(--green); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.node-body { padding: 12px 14px; }
+.node-field { margin-bottom: 8px; }
+.node-field:last-child { margin-bottom: 0; }
+.field-label { font-size: 10px; color: var(--text-dim); font-weight: 500; letter-spacing: 0.04em; margin-bottom: 3px; }
+.field-value {
+  font-family: var(--mono); font-size: 11px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 5px; padding: 5px 8px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.field-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--mono); font-size: 10px;
+  padding: 3px 7px; border-radius: 4px; margin: 2px 2px 0 0;
+}
+.field-tags { display: flex; flex-wrap: wrap; }
+
+.node-footer {
+  padding: 8px 14px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.node-meta { font-size: 10px; color: var(--text-dim); font-family: var(--mono); }
+.node-result {
+  font-size: 10px; font-weight: 600;
+  padding: 2px 6px; border-radius: 4px;
+}
+.result-pending { color: var(--text-dim); }
+.result-running { color: var(--orange); background: var(--orange-dim); }
+.result-done { color: var(--green); background: var(--green-dim); }
+
+/* ── RIGHT PANEL ── */
+.right-panel {
+  width: 300px; background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden; flex-shrink: 0;
+  transition: transform 0.25s;
+}
+.panel-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+}
+.panel-tab {
+  flex: 1; padding: 12px 8px; text-align: center;
+  font-size: 11px; font-weight: 600; color: var(--text-dim);
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.panel-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.panel-tab:hover { color: var(--text); }
+.panel-body { flex: 1; overflow-y: auto; padding: 16px; }
+
+/* RUN LOG */
+.log-entry {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 8px; border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--raised);
+  margin-bottom: 8px;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+.log-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.log-text { flex: 1; }
+.log-node { font-size: 11px; font-weight: 600; color: var(--text); }
+.log-detail { font-size: 10px; color: var(--text-dim); font-family: var(--mono); margin-top: 2px; line-height: 1.5; }
+.log-time { font-size: 9px; color: var(--text-dim); font-family: var(--mono); flex-shrink: 0; margin-top: 2px; }
+
+/* ENRICHED DATA */
+.data-card {
+  background: var(--raised); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 12px; margin-bottom: 10px;
+}
+.data-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.data-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.data-name { font-size: 12px; font-weight: 600; color: white; }
+.data-role { font-size: 10px; color: var(--text-dim); }
+.data-field { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--border); }
+.data-field:first-of-type { margin-top: 4px; }
+.data-key { font-size: 10px; color: var(--text-dim); }
+.data-val { font-size: 10px; color: var(--text); font-family: var(--mono); text-align: right; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-score {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 600;
+  padding: 2px 6px; border-radius: 4px;
+}
+
+/* ── BOTTOM STATUS BAR ── */
+.statusbar {
+  height: 28px; background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 16px;
+  gap: 20px; flex-shrink: 0;
+}
+.sb-item { font-size: 10px; color: var(--text-dim); font-family: var(--mono); display: flex; align-items: center; gap: 4px; }
+.sb-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+/* PROGRESS BAR */
+.progress-wrap { margin: 8px 0; }
+.progress-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-dim); margin-bottom: 4px; }
+.progress-bar { height: 4px; background: var(--raised); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+
+/* OUTREACH PREVIEW */
+.outreach-msg {
+  background: var(--raised); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 12px; margin-bottom: 10px;
+}
+.outreach-to { font-size: 10px; color: var(--text-dim); margin-bottom: 6px; }
+.outreach-to span { color: var(--blue); }
+.outreach-subject { font-size: 12px; font-weight: 600; color: white; margin-bottom: 8px; }
+.outreach-body { font-size: 11px; color: var(--text); line-height: 1.6; }
+.outreach-highlight { color: var(--green); background: var(--green-dim); padding: 0 3px; border-radius: 3px; }
+
+/* DEMO NOTE */
+.demo-banner {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+  background: var(--card); border: 1px solid var(--border-hi);
+  border-radius: 24px; padding: 10px 20px;
+  font-size: 12px; color: var(--text-dim);
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: var(--shadow); z-index: 100;
+  white-space: nowrap;
+}
+.demo-banner strong { color: var(--blue); }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-badge">⚡</div>
+    Floqer
+  </div>
+  <div class="topbar-sep"></div>
+  <input class="wf-name" value="Perplexity ICP Outreach — Series B SaaS" spellcheck="false">
+  <div class="topbar-right">
+    <span class="status-pill status-draft" id="wfStatus">DRAFT</span>
+    <button class="btn btn-ghost">Save</button>
+    <button class="run-btn" id="runBtn" onclick="runWorkflow()">
+      <span id="runIcon">▶</span>
+      <span id="runLabel">Run Workflow</span>
+    </button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">Add Node</div>
+    <div class="sidebar-body">
+      <div class="sidebar-section-label">Data Sources</div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(99,179,237,0.15);color:var(--blue)">🔍</div>
+        <div><div class="node-label">Signal Detector</div><div class="node-desc">Detect buying signals</div></div>
+      </div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(183,148,244,0.15);color:var(--purple)">📊</div>
+        <div><div class="node-label">CRM Sync</div><div class="node-desc">Salesforce / HubSpot</div></div>
+      </div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(104,211,145,0.15);color:var(--green)">🌐</div>
+        <div><div class="node-label">Web Enrichment</div><div class="node-desc">100+ data sources</div></div>
+      </div>
+
+      <div class="sidebar-section-label">AI Processing</div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(246,173,85,0.15);color:var(--orange)">🤖</div>
+        <div><div class="node-label">Flo AI Agent</div><div class="node-desc">Autonomous enrichment</div></div>
+      </div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(252,129,129,0.15);color:var(--red)">⚖️</div>
+        <div><div class="node-label">ICP Scorer</div><div class="node-desc">Score against ICP</div></div>
+      </div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(99,179,237,0.15);color:var(--blue)">✍️</div>
+        <div><div class="node-label">Message Writer</div><div class="node-desc">Personalised outreach</div></div>
+      </div>
+
+      <div class="sidebar-section-label">Actions</div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(104,211,145,0.15);color:var(--green)">📤</div>
+        <div><div class="node-label">Send to CRM</div><div class="node-desc">Push enriched data</div></div>
+      </div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(183,148,244,0.15);color:var(--purple)">📧</div>
+        <div><div class="node-label">Trigger Sequence</div><div class="node-desc">Apollo / Outreach</div></div>
+      </div>
+
+      <div class="sidebar-section-label">Logic</div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(246,173,85,0.15);color:var(--orange)">🔀</div>
+        <div><div class="node-label">Branch / Filter</div><div class="node-desc">Conditional routing</div></div>
+      </div>
+      <div class="node-palette-item">
+        <div class="node-icon" style="background:rgba(255,255,255,0.06);color:var(--text-dim)">⏱️</div>
+        <div><div class="node-label">Wait / Delay</div><div class="node-desc">Time-based trigger</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap">
+    <div class="canvas-grid"></div>
+    <div class="canvas">
+      <div class="workflow-area" id="workflowArea">
+
+        <!-- SVG connectors -->
+        <svg class="connectors-svg" id="connectorsSvg"></svg>
+
+        <!-- NODE 1: Signal Detector -->
+        <div class="wf-node" id="node1" style="left:20px;top:40px" onclick="selectNode('node1')">
+          <div class="node-header">
+            <div class="node-header-icon" style="background:var(--blue-dim);color:var(--blue)">🔍</div>
+            <div>
+              <div class="node-title">Signal Detector</div>
+              <div class="node-subtitle">Trigger</div>
+            </div>
+            <div class="node-status idle" id="s1"></div>
+          </div>
+          <div class="node-body">
+            <div class="node-field">
+              <div class="field-label">Signal Type</div>
+              <div class="field-value">Hiring RevOps / GTM roles</div>
+            </div>
+            <div class="node-field">
+              <div class="field-label">Sources</div>
+              <div class="field-tags">
+                <span class="field-tag" style="background:var(--blue-dim);color:var(--blue)">LinkedIn Jobs</span>
+                <span class="field-tag" style="background:var(--blue-dim);color:var(--blue)">G2 Reviews</span>
+                <span class="field-tag" style="background:var(--blue-dim);color:var(--blue)">Crunchbase</span>
+              </div>
+            </div>
+            <div class="node-field">
+              <div class="field-label">Filter</div>
+              <div class="field-value">Series B · 50–500 employees</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <div class="node-meta">Runs: every 6h</div>
+            <div class="node-result result-pending" id="r1">—</div>
+          </div>
+        </div>
+
+        <!-- NODE 2: Flo AI Enrichment -->
+        <div class="wf-node" id="node2" style="left:340px;top:20px" onclick="selectNode('node2')">
+          <div class="node-header">
+            <div class="node-header-icon" style="background:var(--orange-dim);color:var(--orange)">🤖</div>
+            <div>
+              <div class="node-title">Flo AI Agent</div>
+              <div class="node-subtitle">Data Enrichment · 100+ sources</div>
+            </div>
+            <div class="node-status idle" id="s2"></div>
+          </div>
+          <div class="node-body">
+            <div class="node-field">
+              <div class="field-label">Enrich Fields</div>
+              <div class="field-tags">
+                <span class="field-tag" style="background:var(--orange-dim);color:var(--orange)">Email (verified)</span>
+                <span class="field-tag" style="background:var(--orange-dim);color:var(--orange)">Mobile</span>
+                <span class="field-tag" style="background:var(--orange-dim);color:var(--orange)">Tech Stack</span>
+                <span class="field-tag" style="background:var(--orange-dim);color:var(--orange)">Funding</span>
+                <span class="field-tag" style="background:var(--orange-dim);color:var(--orange)">Headcount</span>
+              </div>
+            </div>
+            <div class="node-field">
+              <div class="field-label">AI Model</div>
+              <div class="field-value">Claude Sonnet 4.6 (via Claude Code)</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <div class="node-meta">Accuracy: 94%</div>
+            <div class="node-result result-pending" id="r2">—</div>
+          </div>
+        </div>
+
+        <!-- NODE 3: ICP Scorer -->
+        <div class="wf-node" id="node3" style="left:340px;top:260px" onclick="selectNode('node3')">
+          <div class="node-header">
+            <div class="node-header-icon" style="background:rgba(252,129,129,0.15);color:var(--red)">⚖️</div>
+            <div>
+              <div class="node-title">ICP Scorer</div>
+              <div class="node-subtitle">Lead Qualification</div>
+            </div>
+            <div class="node-status idle" id="s3"></div>
+          </div>
+          <div class="node-body">
+            <div class="node-field">
+              <div class="field-label">Scoring Model</div>
+              <div class="field-value">Perplexity ICP v3 (custom)</div>
+            </div>
+            <div class="node-field">
+              <div class="field-label">Weights</div>
+              <div class="field-tags">
+                <span class="field-tag" style="background:rgba(252,129,129,0.1);color:var(--red)">Funding Stage 30%</span>
+                <span class="field-tag" style="background:rgba(252,129,129,0.1);color:var(--red)">Tech Fit 40%</span>
+                <span class="field-tag" style="background:rgba(252,129,129,0.1);color:var(--red)">Signal Recency 30%</span>
+              </div>
+            </div>
+            <div class="node-field">
+              <div class="field-label">Threshold</div>
+              <div class="field-value">≥ 75 → qualify · &lt; 75 → discard</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <div class="node-meta">Avg pass rate: 38%</div>
+            <div class="node-result result-pending" id="r3">—</div>
+          </div>
+        </div>
+
+        <!-- NODE 4: Message Writer -->
+        <div class="wf-node" id="node4" style="left:660px;top:140px" onclick="selectNode('node4')">
+          <div class="node-header">
+            <div class="node-header-icon" style="background:var(--blue-dim);color:var(--blue)">✍️</div>
+            <div>
+              <div class="node-title">Message Writer</div>
+              <div class="node-subtitle">AI Personalisation</div>
+            </div>
+            <div class="node-status idle" id="s4"></div>
+          </div>
+          <div class="node-body">
+            <div class="node-field">
+              <div class="field-label">Template</div>
+              <div class="field-value">GTM hiring signal → pain point</div>
+            </div>
+            <div class="node-field">
+              <div class="field-label">Variables</div>
+              <div class="field-tags">
+                <span class="field-tag" style="background:var(--blue-dim);color:var(--blue)">{{company}}</span>
+                <span class="field-tag" style="background:var(--blue-dim);color:var(--blue)">{{signal}}</span>
+                <span class="field-tag" style="background:var(--blue-dim);color:var(--blue)">{{pain}}</span>
+                <span class="field-tag" style="background:var(--blue-dim);color:var(--blue)">{{roi}}</span>
+              </div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <div class="node-meta">Tone: direct, concise</div>
+            <div class="node-result result-pending" id="r4">—</div>
+          </div>
+        </div>
+
+        <!-- NODE 5: CRM Push + Sequence -->
+        <div class="wf-node" id="node5" style="left:980px;top:140px" onclick="selectNode('node5')">
+          <div class="node-header">
+            <div class="node-header-icon" style="background:var(--green-dim);color:var(--green)">📤</div>
+            <div>
+              <div class="node-title">Push to CRM + Sequence</div>
+              <div class="node-subtitle">Salesforce · Apollo</div>
+            </div>
+            <div class="node-status idle" id="s5"></div>
+          </div>
+          <div class="node-body">
+            <div class="node-field">
+              <div class="field-label">CRM Actions</div>
+              <div class="field-tags">
+                <span class="field-tag" style="background:var(--green-dim);color:var(--green)">Create Contact</span>
+                <span class="field-tag" style="background:var(--green-dim);color:var(--green)">Set Score</span>
+                <span class="field-tag" style="background:var(--green-dim);color:var(--green)">Log Signal</span>
+              </div>
+            </div>
+            <div class="node-field">
+              <div class="field-label">Sequence</div>
+              <div class="field-value">GTM-Hiring-Cold → Step 1 (email)</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <div class="node-meta">Dedup: on</div>
+            <div class="node-result result-pending" id="r5">—</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="demo-banner">
+      <strong>Demo</strong> — Built to show how I'd contribute to Floqer's workflow engine · <strong>Jaivik Parekh</strong>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-tabs">
+      <div class="panel-tab active" onclick="switchTab('log', this)">Run Log</div>
+      <div class="panel-tab" onclick="switchTab('data', this)">Enriched Data</div>
+      <div class="panel-tab" onclick="switchTab('outreach', this)">Outreach</div>
+    </div>
+    <div class="panel-body" id="panelBody">
+      <div style="text-align:center;padding:40px 20px;color:var(--text-dim)">
+        <div style="font-size:32px;margin-bottom:12px">▶</div>
+        <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:6px">Run the workflow</div>
+        <div style="font-size:11px;line-height:1.6">Click "Run Workflow" to simulate the full GTM automation pipeline</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sb-item"><div class="sb-dot" style="background:var(--green)"></div>Connected</div>
+  <div class="sb-item">5 nodes</div>
+  <div class="sb-item" id="sbRuns">0 runs today</div>
+  <div class="sb-item" style="margin-left:auto">Claude Sonnet 4.6</div>
+  <div class="sb-item">Toronto, Canada</div>
+</div>
+
+<script>
+/* ── DRAW CONNECTORS ── */
+function drawConnectors() {
+  const svg = document.getElementById('connectorsSvg');
+  svg.innerHTML = '';
+  const connections = [
+    ['node1','node2'], ['node1','node3'],
+    ['node2','node4'], ['node3','node4'],
+    ['node4','node5']
+  ];
+  connections.forEach(([a, b]) => {
+    const na = document.getElementById(a);
+    const nb = document.getElementById(b);
+    if (!na || !nb) return;
+    const ax = na.offsetLeft + na.offsetWidth;
+    const ay = na.offsetTop + na.offsetHeight / 2;
+    const bx = nb.offsetLeft;
+    const by = nb.offsetTop + nb.offsetHeight / 2;
+    const mx = (ax + bx) / 2;
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', `M${ax},${ay} C${mx},${ay} ${mx},${by} ${bx},${by}`);
+    path.setAttribute('stroke', 'rgba(99,179,237,0.25)');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke-dasharray', '4 3');
+    svg.appendChild(path);
+  });
+}
+drawConnectors();
+window.addEventListener('resize', drawConnectors);
+
+/* ── NODE SELECT ── */
+function selectNode(id) {
+  document.querySelectorAll('.wf-node').forEach(n => n.classList.remove('selected'));
+  document.getElementById(id).classList.add('selected');
+}
+
+/* ── TAB SWITCH ── */
+let activeTab = 'log';
+function switchTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  if (runDone) showTabContent(tab);
+}
+
+/* ── WORKFLOW SIMULATION ── */
+let runDone = false;
+let runCount = 0;
+
+const STEPS = [
+  {
+    node: 'node1', status: 's1', result: 'r1',
+    icon: '🔍', label: 'Signal Detector',
+    details: 'Found 847 companies hiring RevOps/GTM roles\nFiltered to 124 Series B, 50-500 employees',
+    resultText: '124 signals'
+  },
+  {
+    node: 'node2', status: 's2', result: 'r2',
+    icon: '🤖', label: 'Flo AI Agent',
+    details: 'Enriching 124 leads across Apollo, LinkedIn, Clearbit, Crunchbase...\nVerified emails: 119/124 · Phone: 98/124',
+    resultText: '119 enriched'
+  },
+  {
+    node: 'node3', status: 's3', result: 'r3',
+    icon: '⚖️', label: 'ICP Scorer',
+    details: 'Scoring 119 leads against Perplexity ICP v3\n47 scored ≥75 · 72 discarded',
+    resultText: '47 qualified'
+  },
+  {
+    node: 'node4', status: 's4', result: 'r4',
+    icon: '✍️', label: 'Message Writer',
+    details: 'Generating personalised messages for 47 leads\nUsing hiring signal + tech stack as context',
+    resultText: '47 messages'
+  },
+  {
+    node: 'node5', status: 's5', result: 'r5',
+    icon: '📤', label: 'CRM + Sequence',
+    details: 'Pushed 47 contacts to Salesforce\nEnrolled in GTM-Hiring-Cold sequence · Step 1 queued',
+    resultText: '47 enrolled'
+  }
+];
+
+const ENRICHED_DATA = [
+  { emoji:'👤', name:'Sarah Chen', role:'VP of Revenue Operations', company:'Acme Analytics', score:91, email:'s.chen@acme.io', phone:'+1 (415) 234-5678', funding:'Series B · $28M', tech:'HubSpot, Apollo, Gong', signal:'Hiring RevOps Lead' },
+  { emoji:'👤', name:'Marcus Rodriguez', role:'Head of GTM', company:'DataPlex Inc', score:87, email:'m.rodriguez@dataplex.co', phone:'+1 (212) 345-6789', funding:'Series B · $42M', tech:'Salesforce, Outreach, ZoomInfo', signal:'Job: RevOps Manager' },
+  { emoji:'👤', name:'Priya Patel', role:'Director of Sales Ops', company:'CloudScale', score:82, email:'p.patel@cloudscale.com', phone:'+1 (628) 456-7890', funding:'Series B · $19M', tech:'HubSpot, Clay, Apollo', signal:'G2 review: data quality' },
+];
+
+const MESSAGES = [
+  { to:'Sarah Chen · Acme Analytics', subject:'Your RevOps hire signals something bigger', body:`Hi Sarah,\n\nI noticed Acme is hiring a RevOps Lead — which usually means the current stack is getting painful to manage at your scale.\n\nTeams at similar Series B companies are spending 15+ hours/week stitching together Clay, ZoomInfo, and Apollo. Floqer replaces that with one automated pipeline: signal detection → enrichment → ICP scoring → outreach, continuously, without manual work.\n\nPerplexity cut their GTM tooling spend by 60% and doubled pipeline in Q1. Worth 15 minutes?` },
+  { to:'Marcus Rodriguez · DataPlex Inc', subject:'DataPlex + GTM automation', body:`Hi Marcus,\n\nSaw you're scaling the GTM team at DataPlex. Congrats on the momentum.\n\nOne thing we keep seeing at Series B: the outbound stack starts to break right when volume picks up. Salesforce hygiene degrades, enrichment gets stale, and the team spends more time on plumbing than selling.\n\nFloqer automates the entire data layer — enrichment from 100+ sources, ICP scoring, CRM hydration — continuously, in the background.\n\nAngelList and Wise use us for exactly this. 15 minutes to show you the workflow?` },
+];
+
+function now() {
+  return new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+async function runWorkflow() {
+  if (document.getElementById('runBtn').classList.contains('running')) return;
+
+  runCount++;
+  runDone = false;
+  const btn = document.getElementById('runBtn');
+  btn.classList.add('running');
+  document.getElementById('runIcon').textContent = '⏸';
+  document.getElementById('runLabel').textContent = 'Running...';
+  document.getElementById('wfStatus').textContent = 'RUNNING';
+  document.getElementById('wfStatus').className = 'status-pill status-live';
+  document.getElementById('sbRuns').textContent = runCount + ' run' + (runCount>1?'s':'') + ' today';
+
+  // Reset all nodes
+  STEPS.forEach(s => {
+    document.getElementById(s.node).className = 'wf-node';
+    document.getElementById(s.status).className = 'node-status idle';
+    document.getElementById(s.result).className = 'node-result result-pending';
+    document.getElementById(s.result).textContent = '—';
+  });
+
+  // Switch to log tab
+  document.querySelectorAll('.panel-tab').forEach((t,i) => t.classList.toggle('active', i===0));
+  activeTab = 'log';
+  const panel = document.getElementById('panelBody');
+  panel.innerHTML = `<div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:12px;padding:8px;background:var(--raised);border-radius:var(--r);border:1px solid var(--border)">▶ Workflow started at ${now()}</div>`;
+
+  for (let i = 0; i < STEPS.length; i++) {
+    const step = STEPS[i];
+    const nodeEl = document.getElementById(step.node);
+    const statusEl = document.getElementById(step.status);
+    const resultEl = document.getElementById(step.result);
+
+    // Running state
+    nodeEl.className = 'wf-node running-node';
+    statusEl.className = 'node-status running';
+    resultEl.className = 'node-result result-running';
+    resultEl.textContent = 'running...';
+    nodeEl.scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+    // Log entry
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `
+      <div class="log-icon">${step.icon}</div>
+      <div class="log-text">
+        <div class="log-node">${step.label}</div>
+        <div class="log-detail">${step.details.replace(/\n/g,'<br>')}</div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="prog${i}" style="width:0%;background:${i===2?'var(--red)':i===4?'var(--green)':'var(--blue)'}"></div></div>
+        </div>
+      </div>
+      <div class="log-time">${now()}</div>`;
+    panel.appendChild(entry);
+    panel.scrollTop = panel.scrollHeight;
+
+    // Animate progress
+    await new Promise(res => {
+      let p = 0;
+      const t = setInterval(() => {
+        p += 4 + Math.random() * 8;
+        if (p >= 100) { p = 100; clearInterval(t); res(); }
+        document.getElementById('prog'+i).style.width = p + '%';
+      }, 60);
+    });
+
+    await new Promise(res => setTimeout(res, 300));
+
+    // Done state
+    nodeEl.className = 'wf-node done-node';
+    statusEl.className = 'node-status done';
+    resultEl.className = 'node-result result-done';
+    resultEl.textContent = '✓ ' + step.resultText;
+  }
+
+  // Finished
+  btn.classList.remove('running');
+  document.getElementById('runIcon').textContent = '↺';
+  document.getElementById('runLabel').textContent = 'Run Again';
+  document.getElementById('wfStatus').textContent = 'LIVE';
+  document.getElementById('wfStatus').className = 'status-pill status-live';
+  runDone = true;
+
+  const done = document.createElement('div');
+  done.style.cssText = 'text-align:center;padding:16px;background:var(--green-dim);border:1px solid rgba(104,211,145,0.25);border-radius:var(--r);margin-top:8px';
+  done.innerHTML = `<div style="font-size:18px;margin-bottom:6px">✅</div><div style="font-size:12px;font-weight:600;color:var(--green)">Workflow Complete</div><div style="font-size:10px;color:var(--text-dim);margin-top:4px;font-family:var(--mono)">47 leads enrolled · ${now()}</div>`;
+  panel.appendChild(done);
+  panel.scrollTop = panel.scrollHeight;
+
+  drawConnectors();
+}
+
+function showTabContent(tab) {
+  const panel = document.getElementById('panelBody');
+  if (tab === 'data') {
+    panel.innerHTML = ENRICHED_DATA.map(d => `
+      <div class="data-card">
+        <div class="data-card-header">
+          <div class="data-avatar" style="background:var(--raised)">${d.emoji}</div>
+          <div><div class="data-name">${d.name}</div><div class="data-role">${d.role} · ${d.company}</div></div>
+        </div>
+        <div class="data-field"><span class="data-key">ICP Score</span><span class="data-score" style="background:${d.score>=85?'var(--green-dim)':'var(--orange-dim)'};color:${d.score>=85?'var(--green)':'var(--orange)'}">⚖ ${d.score}/100</span></div>
+        <div class="data-field"><span class="data-key">Email</span><span class="data-val">${d.email}</span></div>
+        <div class="data-field"><span class="data-key">Phone</span><span class="data-val">${d.phone}</span></div>
+        <div class="data-field"><span class="data-key">Funding</span><span class="data-val">${d.funding}</span></div>
+        <div class="data-field"><span class="data-key">Tech Stack</span><span class="data-val">${d.tech}</span></div>
+        <div class="data-field"><span class="data-key">Signal</span><span class="data-val" style="color:var(--blue)">${d.signal}</span></div>
+      </div>`).join('');
+  } else if (tab === 'outreach') {
+    panel.innerHTML = MESSAGES.map(m => `
+      <div class="outreach-msg">
+        <div class="outreach-to">To: <span>${m.to}</span></div>
+        <div class="outreach-subject">${m.subject}</div>
+        <div class="outreach-body">${m.body.replace(/\n/g,'<br>').replace(/(Series B|RevOps|Perplexity|AngelList|Wise|pipeline|60%|doubled)/g,'<span class="outreach-highlight">$1</span>')}</div>
+      </div>`).join('');
+  }
+}
+
+// Override tab switch to show content when run is done
+const origSwitch = switchTab;
+window.switchTab = function(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  if (runDone) showTabContent(tab);
+};
+</script>
+</body>
+</html>
